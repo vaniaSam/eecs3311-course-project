@@ -4,7 +4,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 import java.util.Set;
 
 import mealplanner.controller.MealPlannerController;
@@ -29,7 +28,9 @@ final class EvalRequestHandler {
     }
 
     String answer(String input) {
-        String first = input.stripLeading().split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
+        // Commands are typed in lower case ("plan --days 3"); a sentence that merely starts with a command word
+        // ("Ask for a recipe...", "Recommend a dinner...") is natural language and goes to the assistant.
+        String first = input.stripLeading().split("\\s+", 2)[0];
         if (!COMMANDS.contains(first)) {
             return ResultFormatter.assistant(controller.askAssistant(input), false).stripTrailing();
         }

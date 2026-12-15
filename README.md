@@ -25,7 +25,7 @@ from both a **Swing GUI** and a **command-line interface (CLI)**.
 | F09 | Leftover-based planning (choose a catalogue recipe or generate a new one) | Hybrid |
 | F10 | Automatic shopping list, kept in sync with plan changes (Observer) | Deterministic |
 | F11 | Natural-language meal-plan modification with undo (LLM → PlanEdit → Command) | Hybrid |
-| F12 | **New:** kitchen assistant that reasons with read-only tools and remembers the conversation | AI |
+| F12 | **New:** kitchen assistant that reasons with tools and remembers the conversation; since Stage 3 it can also save restrictions/budget and create validated plans, recommendations and recipes through the same code as the CLI | AI |
 
 Design patterns: **MVC, Facade, Strategy, Command, Observer** (from Stage 1) plus **Adapter**
 (LLM client), **Builder** (Recipe) and **Simple Factory** (LLM client creation).
@@ -89,7 +89,7 @@ Starts the **CLI**. Alternatively `mvn exec:java -Dexec.args="--cli"`.
 mvn test
 ```
 
-Runs the 95 headless tests. The GUI smoke test (drives every tab and saves screenshots) needs a display:
+Runs the 103 headless tests. The GUI smoke test (drives every tab and saves screenshots) needs a display:
 
 ```bash
 xvfb-run mvn test -Dheadless=false -Dtest=GuiSmokeTest -Dscreenshots=docs/screenshots

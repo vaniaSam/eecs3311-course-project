@@ -86,7 +86,7 @@ public class MealPlanningFacade {
         this.synchronizer = new ShoppingListSynchronizer(pantryService, shoppingListService);
         this.assistant = new KitchenAssistant(llm, KitchenTools.create(recipeService, pantryService, validator,
             () -> this.profile, () -> currentPlan, () -> currentPlan == null ? null
-                : synchronizer.getCurrentShoppingList()));
+                : synchronizer.getCurrentShoppingList(), new AssistantActions(this)));
     }
 
     /** Wires the application with the seeded catalogue, sample pantry/profile and the configured LLM. */

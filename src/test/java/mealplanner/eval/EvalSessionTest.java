@@ -70,4 +70,16 @@ class EvalSessionTest {
         assertEquals("", stdout.toString(UTF_8));
         assertTrue(stderr.toString(UTF_8).contains("Invalid JSON"));
     }
+
+    @Test
+    void sentencesStartingWithACommandWordGoToTheAssistant() {
+        assertEquals(0, run("""
+            {"id":"1","input":"Recommend a quick dinner.","otlp":{}}
+            {"id":"2","input":"recommend --priority pantry","otlp":{}}
+            """));
+        List<String> answers = stdout.toString(UTF_8).lines()
+            .map(line -> JsonParser.parseString(line).getAsJsonObject().get("output").getAsString()).toList();
+        assertTrue(answers.get(0).startsWith("The assistant needs an LLM"), answers.get(0));
+        assertTrue(answers.get(1).startsWith("Recommendations"), answers.get(1));
+    }
 }

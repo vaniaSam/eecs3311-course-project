@@ -95,6 +95,27 @@ Runs the 95 headless tests. The GUI smoke test (drives every tab and saves scree
 xvfb-run mvn test -Dheadless=false -Dtest=GuiSmokeTest -Dscreenshots=docs/screenshots
 ```
 
+## KUMA evaluation session
+
+```bash
+java -jar target/meal-planner.jar --eval-session
+```
+
+Use one process per Case. Send one UTF-8 JSON object per line on stdin until EOF.
+The process flushes one JSON response per input on stdout, without prompts or a banner.
+For example, this request runs the CLI's profile command.
+
+```json
+{"id":"1","input":"profile","otlp":{}}
+```
+
+Each response contains the same `id`, the answer in `output`, and `telemetry_export_ok: false`.
+OTLP settings are ignored and no telemetry is exported. Meal-planning commands run through
+the CLI. Other text goes to the kitchen assistant, including tool names in the answer when used.
+Profile, pantry, plan, edit history, generated recipe and assistant memory persist until EOF.
+Add `--no-llm` for offline testing. Individual errors appear in `output` and the session continues.
+Invalid JSON ends the session with a nonzero exit code and a diagnostic on stderr.
+
 ## Example CLI session
 
 ```
@@ -133,6 +154,7 @@ Options can be written with one or two dashes, in any letter case (`-input` = `-
 | Option | Meaning |
 |--------|---------|
 | *(none)* | Start the GUI (falls back to the CLI on a machine without a display) |
+| `--eval-session` | Run a persistent KUMA JSON-lines session |
 | `--cli` | Start the interactive command-line interface |
 | `--input <file>` | Run the CLI commands in `<file>`, then exit |
 | `--llm`, `--llmapi` | Require the LLM API configured in `.env`; stop with an error (exit code 3) if no key is set |
@@ -207,7 +229,7 @@ background; every AI result shows the agent's steps.
 
 ```
 src/main/java/mealplanner/
-  App.java                 entry point and command-line options (GUI, --cli, --input, --llm)
+  App.java                 entry point and command-line options (GUI, --cli, --input, --eval-session, --llm)
   config/AppConfig         .env + environment configuration
   model/                   Recipe(+Builder), Pantry, PantryItem, UserProfile, MealPlan (Observer subject), ...
   service/                 RecipeService, PantryService, ShoppingListService, ShoppingListSynchronizer (observer), catalogue loader

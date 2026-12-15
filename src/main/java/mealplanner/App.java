@@ -11,6 +11,7 @@ import java.util.Locale;
 import mealplanner.config.AppConfig;
 import mealplanner.controller.MealPlannerController;
 import mealplanner.controller.MealPlanningFacade;
+import mealplanner.eval.EvalSession;
 import mealplanner.ui.MealPlannerCLI;
 import mealplanner.ui.MealPlannerGUI;
 
@@ -39,6 +40,7 @@ public final class App {
         "",
         "Options (one or two dashes, any letter case):",
         "  (none)               start the GUI; falls back to the CLI if there is no display",
+        "  --eval-session       process KUMA JSON lines from standard input until EOF",
         "  --cli                start the interactive command-line interface",
         "  --input <file>       run the CLI commands in <file> (one per line, # for comments), then exit",
         "  --llm, --llmapi      require the LLM API configured in .env; exit with an error if it is missing",
@@ -63,7 +65,8 @@ public final class App {
     }
 
     /** Parsed command-line options. */
-    record Options(boolean cli, String inputFile, boolean requireLlm, boolean noLlm, boolean echo, boolean help) {
+    record Options(boolean cli, String inputFile, boolean requireLlm, boolean noLlm, boolean echo,
+                   boolean help, boolean evalSession) {
 
         /**
          * Parses the arguments.
@@ -72,6 +75,7 @@ public final class App {
          */
         static Options parse(String[] args) {
             boolean cli = false;
+            boolean evalSession = false;
             String input = null;
             boolean llm = false;
             boolean noLlm = false;
@@ -81,6 +85,7 @@ public final class App {
                 String opt = args[i].replaceFirst("^--?", "").toLowerCase(Locale.ROOT);
                 switch (opt) {
                     case "cli" -> cli = true;
+                    case "eval-session" -> evalSession = true;
                     case "input", "i", "file" -> {
                         if (i + 1 >= args.length) {
                             throw new IllegalArgumentException("Missing file name after " + args[i]);
@@ -97,7 +102,7 @@ public final class App {
             if (llm && noLlm) {
                 throw new IllegalArgumentException("Use either --llm or --no-llm, not both");
             }
-            return new Options(cli, input, llm, noLlm, echo, help);
+            return new Options(cli, input, llm, noLlm, echo, help, evalSession);
         }
     }
 
@@ -129,6 +134,10 @@ public final class App {
         }
         AppConfig effective = options.noLlm()
             ? new AppConfig("", config.getBaseUrl(), config.getModel(), config.getTimeoutSeconds()) : config;
+
+        if (options.evalSession()) {
+            return EvalSession.run(effective, in, out, err);
+        }
 
         InputStream commands = in;
         if (options.inputFile() != null) {

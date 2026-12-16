@@ -116,6 +116,43 @@ Profile, pantry, plan, edit history, generated recipe and assistant memory persi
 Add `--no-llm` for offline testing. Individual errors appear in `output` and the session continues.
 Invalid JSON ends the session with a nonzero exit code and a diagnostic on stderr.
 
+### Docker image, preflight and official KUMA evaluation
+
+The KUMA template is in `KUMA-Java/course-demo` (see its `READ-ME-FIRST.txt` and `KUMA-Guide.pdf`).
+The agent profile used for evaluation is `KUMA-Java/course-demo/requirement.md`.
+Never put real keys in files; set them only in the terminal.
+
+```bash
+mvn clean package
+cp target/meal-planner.jar KUMA-Java/course-demo/my-agent.jar
+cd KUMA-Java/course-demo
+docker build -t java-agent-eval:course .
+```
+
+Load the model settings from `.env` and set the KUMA key without echoing it (bash/zsh):
+
+```bash
+export $(grep -E '^LLM_' ../../.env | xargs)
+printf 'KUMA API key: '; IFS= read -rs KUMA_API_KEY; echo; export KUMA_API_KEY
+export KUMA_MAX_STEPS=3
+```
+
+Local preflight with project-specific inputs (no KUMA credits used):
+
+```bash
+export PREFLIGHT_INPUTS='["Set my dietary restriction to vegetarian.","Make a 3-day dinner plan using pantry-first priority.","Show the shopping list for that plan.","Generate a quick vegetarian lunch recipe."]'
+docker run --rm -e PREFLIGHT_INPUTS -e LLM_API_KEY -e LLM_BASE_URL -e LLM_MODEL --mount "type=bind,source=$PWD/results,target=/results" java-agent-eval:course python preflight.py
+```
+
+Official evaluation (one generated Case per run; uses KUMA credits):
+
+```bash
+docker run --rm -e KUMA_API_KEY -e LLM_API_KEY -e LLM_BASE_URL -e LLM_MODEL -e KUMA_MAX_STEPS --mount "type=bind,source=$PWD/results,target=/results" java-agent-eval:course
+```
+
+Each run prints `Run state: report_ready` and writes `results/run_<id>-case.json` (the generated Case),
+`results/run_<id>.json` (the Judge report) and `results/.kuma/runs/run_<id>/` (step submissions and evidence).
+
 ## Example CLI session
 
 ```
